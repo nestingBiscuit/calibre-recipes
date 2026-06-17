@@ -36,6 +36,7 @@ __license__ = 'GPL v3'
 __copyright__ = '2023, Silas Coder'
 
 # CONFIGURATION
+WALLABAG_URL = "https://app.wallabag.it"
 CLIENT_ID = ""
 CLIENT_SECRET = ""
 NEEDS_SUBSCRIPTION = True
@@ -61,7 +62,7 @@ class Wallabag(BasicNewsRecipe):
     
     def parse_index(self):
         print("parsing index with {0}".format(self.get_credential()))
-        request = mechanize.Request("https://app.wallabag.it/api/entries.json", dict(),
+        request = mechanize.Request(f"{WALLABAG_URL}/api/entries.json", dict(),
                 headers = {
                     'Authorization': 'Bearer {0}'.format(self.get_credential()),
                     'Content-Type': 'application/json; charset=UTF8',
@@ -117,7 +118,7 @@ class Wallabag(BasicNewsRecipe):
         
     
     def ensure_authorization(self):
-        request = mechanize.Request("https://app.wallabag.it/oauth/v2/token",
+        request = mechanize.Request(f"{WALLABAG_URL}/oauth/v2/token",
                 ('{{'
                     '"grant_type":"password",'
                     '"client_id":"{0}",'
