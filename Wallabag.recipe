@@ -26,6 +26,7 @@ import operator
 import tempfile
 
 from pathlib import PurePath, Path
+from urllib.request import Request, urlopen
 
 try:
     from urllib.error import HTTPError
@@ -44,6 +45,7 @@ USERNAME = ""
 PASSWORD = ""
 # Fetch only unread articles
 UNREAD_ONLY = False
+MARK_READ = True
 
 
 class Wallabag(BasicNewsRecipe):
@@ -62,6 +64,33 @@ class Wallabag(BasicNewsRecipe):
             ensure_authorization()
         return self.token
     
+    # Responsible for marking articles as read if MARK_READ is true.
+    # Function gets called only with articles that have been filtered by max_articles_per_feed and oldest_article
+    # So these are garanteed to be present in the output
+    # We passed the wallabag_id as the article id in parse_index
+    def populate_article_metadata(self, article, soup, first):
+
+        if MARK_READ:
+            # Using urllib since mechanize does not support PATCH requests
+            req = Request(f"{WALLABAG_URL}/api/entries/{article.id}", 
+                            headers = {
+                                'Authorization': 'Bearer {0}'.format(self.get_credential()),
+                                'Content-Type': 'application/json; charset=UTF8',
+                                'Accept': 'application/json',
+                            },
+                            method='PATCH',
+                            data=b'{"archive": 1}'
+            )
+            try:
+                response = urlopen(req)
+                #json.load(response)
+            except Exception as e:
+                import traceback
+                # Continues on exception since it is not critical to mark as read
+                print(f"Failed to mark {article.title} as read (ID: {article.id})", file=sys.stderr)
+                print(e)
+                print(traceback.format_exc())
+
     def parse_index(self):
         print("parsing index with {0}".format(self.get_credential()))
         url_prarms = []
@@ -115,7 +144,8 @@ class Wallabag(BasicNewsRecipe):
                         'url'         : "file:///{}".format(f.name),
                         'date'        : time,
                         'description' : "By: {}".format(authors),
-                        'content'     : None
+                        'content'     : None,
+                        'id'          : art["id"]
                     }
             print("article saved")
             articles_list.append(article)
