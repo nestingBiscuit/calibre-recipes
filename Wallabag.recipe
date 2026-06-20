@@ -42,6 +42,8 @@ CLIENT_SECRET = ""
 NEEDS_SUBSCRIPTION = True
 USERNAME = ""
 PASSWORD = ""
+# Fetch only unread articles
+UNREAD_ONLY = False
 
 
 class Wallabag(BasicNewsRecipe):
@@ -62,7 +64,12 @@ class Wallabag(BasicNewsRecipe):
     
     def parse_index(self):
         print("parsing index with {0}".format(self.get_credential()))
-        request = mechanize.Request(f"{WALLABAG_URL}/api/entries.json", dict(),
+        url_prarms = []
+        if UNREAD_ONLY:
+            url_prarms.append("archive=0")
+        # Append additional url params as needed
+
+        request = mechanize.Request(f"{WALLABAG_URL}/api/entries.json?{'&'.join(url_prarms)}", dict(),
                 headers = {
                     'Authorization': 'Bearer {0}'.format(self.get_credential()),
                     'Content-Type': 'application/json; charset=UTF8',
