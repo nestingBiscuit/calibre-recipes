@@ -26,6 +26,7 @@ import operator
 import tempfile
 
 from pathlib import PurePath, Path
+from collections import defaultdict
 
 try:
     from urllib.error import HTTPError
@@ -41,6 +42,9 @@ CLIENT_SECRET = ""
 NEEDS_SUBSCRIPTION = True
 USERNAME = ""
 PASSWORD = ""
+
+FEEDS_FROM_TAGS = True
+DEFAULT_TAG = 'Other'
 
 
 class Wallabag(BasicNewsRecipe):
@@ -82,7 +86,7 @@ class Wallabag(BasicNewsRecipe):
             
         ### Handle articles
         entries = response["_embedded"]["items"]
-        articles_list = []
+        articles_dict = defaultdict(list)
         
         for n, art in enumerate(entries):
 
@@ -110,12 +114,25 @@ class Wallabag(BasicNewsRecipe):
                         'content'     : None
                     }
             print("article saved")
-            articles_list.append(article)
+                
+            if FEEDS_FROM_TAGS and art['tags']:
+                tag = art['tags'][0]['label'].capitalize()
+            else:
+                tag = DEFAULT_TAG
+            
+            articles_dict[tag].append(article)
 
-        return [("Wallabag", articles_list)]
+        def always_sort_last(tag_str):
+            # Returns a tupel (bool, tag) for sorting.
+            # The bool is only true when the matching tag_str is passed.
+            # That makes sure that it is always sorted last
+            # so the DEFAULT_TAG will appear last in the sections.
+            def key(x: str):
+                return (x[0] == tag_str, x[0])
+            return key
+
+        return sorted(articles_dict.items(), key=always_sort_last(DEFAULT_TAG))
         
-        
-    
     def ensure_authorization(self):
         request = mechanize.Request("https://app.wallabag.it/oauth/v2/token",
                 ('{{'
